@@ -1,0 +1,313 @@
+================================================================================
+RUNBOOK: CLONE MOI TU GIT, KHOI CHAY DOCKER & KIEM THU (BUOC 0 -> BUOC 6)
+De tai: Internal Support Request Management API (HK261-DAGD1-282)
+Thu muc goc: C:\Users\Admin\Desktop\support_request_system
+Moi truong: Windows PowerShell + Docker Desktop (khong can cai Node.js tren host)
+================================================================================
+
+--------------------------------------------------------------------------------
+PHAN 0: CLONE MOI TU GIT & KHOI CHAY HE THONG CHINH (PORT 3000)
+--------------------------------------------------------------------------------
+0.1. Clone repository (bo qua neu da clone) va di chuyen vao thu muc goc:
+   git clone <URL_REPO> support_request_system
+   cd support_request_system
+
+0.2. Tao tep .env tu .env.example (neu chua co) va kiem tra bien bat buoc:
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+   notepad .env
+
+   Checklist trong .env (KHONG commit .env len Git):
+   - POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, DATABASE_URL khop nhau
+   - JWT_SECRET da duoc dien
+   - SEED_ADMIN_USERNAME va SEED_ADMIN_PASSWORD da duoc dien
+   - KHONG boc dau nhay "..." quanh SEED_ADMIN_PASSWORD (tranh loi 401 Newman)
+
+0.3. Tao san cac thu muc xuat ket qua (Git khong giu thu muc rong):
+   New-Item -ItemType Directory -Force -Path docs, docs\postman, docs\benchmark | Out-Null
+
+0.4. Kiem tra nhanh thu muc migration (tranh trung file gay loi P3018 / P3009):
+   Get-ChildItem backend\prisma\migrations -Directory | Select-Object Name
+
+   Ky vong dung 3 thu muc (khong trung duoi *_add_checks_and_effective_priority_idx):
+   - 20261220040257_init_schema
+   - 20261220040325_add_checks_and_effective_priority_idx
+   - 20261220101418_update_ticket_category
+
+   (Tien the kiem tra cac gia tri enum TicketCategory trong backend\prisma\schema.prisma
+    de doi chieu cho Buoc 4.3 va Buoc 5.1.)
+
+0.5. Build image, khoi dong db + api va CHO den khi healthy:
+   docker compose up -d --build --wait
+   docker compose ps
+   docker compose logs api
+
+   Ky vong trong log api:
+   - "3 migrations found in prisma/migrations"
+   - Cac migration apply thanh cong (hoac "No pending migrations to apply.")
+   - NestJS lang nghe tren cong 3000, khong co loi P3009 / P3018.
+
+   LUU Y QUAN TRONG:
+   CMD trong Dockerfile CHI chay "prisma migrate deploy && node dist/main.js",
+   KHONG tu chay seed! Sau buoc 0.5, tat ca cac bang van DANG RONG (0 dong).
+   Bat buoc chay BUOC 1.1 truoc khi dang nhap hoac kiem thu.
+
+0.6. Truy cap Swagger UI:
+   http://localhost:3000/api/docs
+
+
+--------------------------------------------------------------------------------
+BUOC 1: SEED DU LIEU & SMOKE TEST THUC TE (PORT 3000)
+--------------------------------------------------------------------------------
+1.1. Chay seed 2 lan lien tiep de nap du lieu mau & chung minh idempotent:
+   docker compose exec api ./node_modules/.bin/prisma db seed
+   docker compose exec api ./node_modules/.bin/prisma db seed
+
+   [DU PHONG neu container api bao thieu ts-node / devDependencies da bi prune]:
+   docker build --target builder -t hcmut-ticket-test ./backend
+   docker inspect hcmut-ticket-db --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}'
+   docker run --rm --network <TEN_NETWORK> `
+     --env-file .env `
+     -e DATABASE_URL="postgresql://ticket_user:123456789@db:5432/ticket_db?schema=public" `
+     hcmut-ticket-test npx prisma db seed
+   (Thay <TEN_NETWORK> va user:pass/db cho dung voi .env.)
+
+1.2. CHOT KIEM TRA DU LIEU (bat buoc khong duoc bang 0):
+   (Doi -U va -d neu .env cau hinh khac ticket_user / ticket_db)
+   docker compose exec db psql -U ticket_user -d ticket_db -c "SELECT 'accounts' AS tbl, COUNT(*) FROM accounts UNION ALL SELECT 'tickets', COUNT(*) FROM tickets UNION ALL SELECT 'status_histories', COUNT(*) FROM status_histories UNION ALL SELECT 'comments', COUNT(*) FROM comments;"
+
+   Ky vong: 5 accounts, 5 tickets, 10 status_histories, 2 comments.
+   Neu co bang nao bang 0 -> DUNG LAI, kiem tra log seed va .env truoc khi di tiep.
+
+1.3. Smoke test tren Swagger UI (http://localhost:3000/api/docs):
+   - Goi POST /api/auth/login voi tai khoan ADMIN trong .env -> 200 OK, co accessToken, khong co passwordHash.
+   - Bam nut Authorize -> dan accessToken (khong them chu "Bearer ").
+   - Goi thu GET /api/accounts/me, GET /api/tickets/1, GET /api/statistics.
+
+1.4. Kiem tra loi 401 (token sai) va 400 (enum sai) theo chuan RFC 9457:
+   # Token sai -> ky vong 401 Unauthorized + application/problem+json
+   curl.exe -i "http://localhost:3000/api/tickets?status=ABC" -H "Authorization: Bearer invalid_token"
+
+   # Dang nhap lay token that (user1) va goi status=ABC -> ky vong 400 Bad Request
+   $token = (Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/auth/login" -ContentType "application/json" -Body '{"username":"user1","password":"User@12345"}').accessToken
+   if (-not $token) { throw "Login that bai (token rong) - kiem tra lai buoc seed 1.1 & 1.2!" }
+   curl.exe -i "http://localhost:3000/api/tickets?status=ABC" -H "Authorization: Bearer $token"
+
+
+--------------------------------------------------------------------------------
+BUOC 2: UNIT TEST & COVERAGE VOI JEST (backend/test/unit/)
+--------------------------------------------------------------------------------
+Danh sach 4 tep unit test can co sau khi clone:
+- backend/test/unit/ticket-state-machine.spec.ts (180 to hop FSM + bien)
+- backend/test/unit/auth-guards.spec.ts          (RolesGuard, JwtStrategy)
+- backend/test/unit/dto-validation.spec.ts       (Trim, bien 200/5000, enum, mass-assignment)
+- backend/test/unit/statistics.spec.ts           (normalizeStatistics, $queryRaw mock)
+
+2.1. Build image test tu stage builder (bo qua neu da build o buoc 1.1 du phong):
+   docker build --target builder -t hcmut-ticket-test ./backend
+
+2.2. Chay Jest + coverage va xuat ket qua sach UTF-8 ra docs/unit-test-coverage.txt:
+   [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+   New-Item -ItemType Directory -Force -Path docs | Out-Null
+   docker run --rm -v "${PWD}/backend/test:/app/test:ro" hcmut-ticket-test `
+     npx jest --coverage --verbose --no-color `
+     --collectCoverageFrom="src/state-machine/ticket-state-machine.ts" `
+     --collectCoverageFrom="src/auth/roles.guard.ts" `
+     --collectCoverageFrom="src/auth/jwt.strategy.ts" `
+     --collectCoverageFrom="src/statistics/statistics.service.ts" `
+     2>&1 | ForEach-Object { $_.ToString() } | Out-File -FilePath docs/unit-test-coverage.txt -Encoding utf8
+
+   Get-Content docs/unit-test-coverage.txt -Tail 20
+
+   Ky vong: 4/4 test suites passed, 17/17 tests passed, 100% Stmts/Branch/Funcs/Lines.
+
+
+--------------------------------------------------------------------------------
+BUOC 3: DUNG MOI TRUONG CO LAP db-test (PORT 3001) & INTEGRATION TEST (NEWMAN)
+--------------------------------------------------------------------------------
+3.1. Mo CUA SO POWERSHELL 1 (giu mo xuyen suot Buoc 3 -> Buoc 5):
+   # Khoi dong db-test va CHO den khi healthy (tranh P1001 khi volume moi tao)
+   docker compose --profile test up -d --wait db-test
+
+   # [TUY CHON - CHI DUNG KHI CHAY LAI tren db-test cu bi thua du lieu Buoc 5]
+   # Xoa sach du lieu RIENG db-test (KHONG dung "down -v" vi se xoa luon db chinh!):
+   # docker compose exec db-test psql -U test_user -d ticket_test -c "TRUNCATE TABLE comments, status_histories, tickets, accounts RESTART IDENTITY CASCADE;"
+
+   # Chay migrate + seed + api-test tren cong 3001:
+   docker compose run --rm --no-deps -p 3001:3000 `
+     -e DATABASE_URL="postgresql://test_user:test_password@db-test:5432/ticket_test?schema=public" `
+     api sh -c "./node_modules/.bin/prisma migrate deploy && ./node_modules/.bin/prisma db seed && node dist/main.js"
+
+   [DU PHONG neu container api bao loi prisma db seed do thieu ts-node]:
+   # Dung image hcmut-ticket-test de seed vao db-test truoc:
+   # docker run --rm --network <TEN_NETWORK> --env-file .env `
+   #   -e DATABASE_URL="postgresql://test_user:test_password@db-test:5432/ticket_test?schema=public" `
+   #   hcmut-ticket-test npx prisma db seed
+   # Sau do bo "&& ./node_modules/.bin/prisma db seed" o lenh docker compose run tren.
+
+3.2. Mo CUA SO POWERSHELL 2 - CHOT KIEM TRA db-test DA CO DU LIEU:
+   docker compose exec db-test psql -U test_user -d ticket_test -c "SELECT 'accounts' AS tbl, COUNT(*) FROM accounts UNION ALL SELECT 'tickets', COUNT(*) FROM tickets UNION ALL SELECT 'status_histories', COUNT(*) FROM status_histories UNION ALL SELECT 'comments', COUNT(*) FROM comments;"
+
+   Ky vong: 5 accounts, 5 tickets, 10 status_histories, 2 comments.
+   Neu 0 dong hoac bao bang khong ton tai -> quay lai kiem tra Cua so PowerShell 1!
+
+3.3. Sinh Postman Collection JSON tu script (khong phu thuoc file sinh san tren Git):
+   New-Item -ItemType Directory -Force -Path docs\postman | Out-Null
+   docker run --rm -v "${PWD}/docs/postman:/work" node:22-slim node /work/generate-collection.mjs
+   Test-Path docs/postman/support-request-api.postman_collection.json
+   Test-Path docs/postman/local-test.postman_environment.json
+
+   (Ca 2 dong phai tra ve True truoc khi chay Newman.)
+
+3.4. Chay 6 nhom testcase (48 request) bang Newman (khong can Postman Desktop):
+   [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+   # Xuat CLI + JSON report:
+   docker run --rm --env-file .env `
+     -v "${PWD}/docs/postman:/etc/newman" `
+     node:22-slim sh -c 'npx --yes newman run /etc/newman/support-request-api.postman_collection.json -e /etc/newman/local-test.postman_environment.json --env-var "baseUrl=http://host.docker.internal:3001/api" --env-var "adminPassword=$SEED_ADMIN_PASSWORD" --reporters cli,json --reporter-json-export /etc/newman/newman-report.json' `
+     | Tee-Object -FilePath docs/postman/newman-output.txt
+
+   # (Tuy chon) Xuat HTML report de mo bang trinh duyet chup anh:
+   docker run --rm --env-file .env `
+     -v "${PWD}/docs/postman:/etc/newman" `
+     node:22-slim sh -c 'npx --yes -p newman -p newman-reporter-htmlextra newman run /etc/newman/support-request-api.postman_collection.json -e /etc/newman/local-test.postman_environment.json --env-var "baseUrl=http://host.docker.internal:3001/api" --env-var "adminPassword=$SEED_ADMIN_PASSWORD" --reporters cli,htmlextra --reporter-htmlextra-export /etc/newman/newman-report.html'
+
+   Luu y: Neu .env boc dau nhay quanh SEED_ADMIN_PASSWORD gay loi 401 o AUTH-01,
+   bo "--env-file .env" va thay bang: -e SEED_ADMIN_PASSWORD="mat_khau_that"
+
+
+--------------------------------------------------------------------------------
+BUOC 4: CONCURRENCY TEST (CON-01..CON-03) & RANG BUOC POSTGRESQL (DB-01..DB-06)
+--------------------------------------------------------------------------------
+(Thuc hien khi api-test cong 3001 va db-test van dang chay o Cua so 1, DA SEED xong)
+
+4.1. Chay script test dong thoi backend/test/concurrency/run-concurrency.mjs:
+   [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+   docker run --rm --env-file .env `
+     -e BASE_URL="http://host.docker.internal:3001/api" `
+     -v "${PWD}/backend/test/concurrency:/scripts:ro" `
+     node:22-slim node /scripts/run-concurrency.mjs `
+     | Tee-Object -FilePath docs/concurrency-result.txt
+
+   Ky vong:
+   - CON-01 (2 assign song song):  statuses=[200, 409], status=ASSIGNED, histories=1 => PASS
+   - CON-02 (2 close song song):   statuses=[200, 409], status=CLOSED,   histories=4 => PASS
+   - CON-03 (close vs comment):    close=200, comment=201 hoac 409, histories=4      => PASS
+
+4.2. Kiem tra truc tiep so dong status_histories trong db-test:
+   (Thay <t1>, <t2>, <t3> bang ID ticket in ra tu lenh 4.1)
+   docker compose exec db-test psql -U test_user -d ticket_test -c "SELECT ticket_id, from_status, to_status FROM status_histories WHERE ticket_id IN (<t1>, <t2>, <t3>) ORDER BY ticket_id, id;"
+
+4.3. Kiem chung 6 rang buoc truc tiep o tang PostgreSQL (ghi ra docs/db-constraints-result.txt):
+   LUU Y: Kiem tra gia tri 'IT' co ton tai trong enum TicketCategory cua
+   backend\prisma\schema.prisma (sau migration update_ticket_category).
+   Neu da doi ten enum, thay 'IT' bang 1 gia tri hop le truoc khi chay DB-01..DB-05.
+   (Dong thoi db-test phai co du tai khoan seed user1, staff1, admin va it nhat
+    1 ticket NEW + 1 ban ghi status_histories NEW->ASSIGNED, neu khong se bao loi NULL.)
+
+@'
+\echo === DB-01: Sai enum TicketStatus ===
+INSERT INTO tickets (title, description, category, status, suggested_priority, creator_id, updated_at)
+VALUES ('Bad enum', 'Desc', 'IT', 'INVALID', 'LOW', (SELECT id FROM accounts WHERE username = 'user1'), NOW());
+
+\echo === DB-02: Vi pham chk_tickets_status_assignment (NEW nhung co assignee_id/official_priority) ===
+INSERT INTO tickets (title, description, category, status, suggested_priority, official_priority, creator_id, assignee_id, updated_at)
+VALUES ('Bad new', 'Desc', 'IT', 'NEW', 'LOW', 'LOW', (SELECT id FROM accounts WHERE username = 'user1'), (SELECT id FROM accounts WHERE username = 'staff1'), NOW());
+
+\echo === DB-03: Vi pham chk_status_histories_valid_transition (nhay NEW -> CLOSED) ===
+INSERT INTO status_histories (ticket_id, from_status, to_status, changed_by_id)
+VALUES ((SELECT id FROM tickets WHERE status = 'NEW' LIMIT 1), 'NEW', 'CLOSED', (SELECT id FROM accounts WHERE username = 'admin'));
+
+\echo === DB-04: Vi pham UNIQUE (ticket_id, from_status, to_status) ===
+INSERT INTO status_histories (ticket_id, from_status, to_status, changed_by_id)
+VALUES ((SELECT ticket_id FROM status_histories WHERE from_status = 'NEW' AND to_status = 'ASSIGNED' LIMIT 1), 'NEW', 'ASSIGNED', (SELECT id FROM accounts WHERE username = 'admin'));
+
+\echo === DB-05: Vi pham chk_tickets_title_length (tieu de toan khoang trang) ===
+INSERT INTO tickets (title, description, category, status, suggested_priority, creator_id, updated_at)
+VALUES ('   ', 'Desc', 'IT', 'NEW', 'LOW', (SELECT id FROM accounts WHERE username = 'user1'), NOW());
+
+\echo === DB-06: Vi pham ON DELETE RESTRICT (xoa tai khoan da co ticket) ===
+DELETE FROM accounts WHERE username = 'user1';
+'@ | docker compose exec -T db-test psql -U test_user -d ticket_test -v ON_ERROR_STOP=0 2>&1 | ForEach-Object { $_.ToString() } | Out-File -FilePath docs/db-constraints-result.txt -Encoding utf8
+
+Get-Content docs/db-constraints-result.txt
+
+   Ky vong: Ca 6 cau deu tra "ERROR:" DUNG ten rang buoc tuong ung
+   (khong phai loi null value o creator_id/ticket_id hay invalid enum cho category).
+
+
+--------------------------------------------------------------------------------
+BUOC 5: BENCHMARK THOI GIAN PHAN HOI 5 API TREN 2.000 TICKET (docs/benchmark/)
+--------------------------------------------------------------------------------
+(Chay sau cung sau khi xong Buoc 3 & Buoc 4)
+
+5.1. Nap 2.000 ticket gia lap hop le rang buoc CHECK vao db-test:
+   LUU Y: Doi chieu mang ARRAY['IT','MAINTENANCE','ADMINISTRATIVE'] voi dung
+   enum TicketCategory trong backend\prisma\schema.prisma (sau migration
+   20261220101418_update_ticket_category). Neu sai ten enum, ca 2.000 dong se loi.
+   (Da sua g % 3 thanh g % 5 de chia deu ca 5 trang thai: NEW..CLOSED.)
+
+@'
+INSERT INTO tickets (title, description, category, status, suggested_priority, official_priority, creator_id, assignee_id, created_at, updated_at)
+SELECT
+  'Benchmark ticket #' || g,
+  'Mo ta kiem thu hieu nang so ' || g,
+  (ARRAY['IT','MAINTENANCE','ADMINISTRATIVE'])[1 + (g % 3)]::"TicketCategory",
+  CASE WHEN g % 5 = 0 THEN 'NEW'::"TicketStatus"
+       WHEN g % 5 = 1 THEN 'ASSIGNED'::"TicketStatus"
+       WHEN g % 5 = 2 THEN 'IN_PROGRESS'::"TicketStatus"
+       WHEN g % 5 = 3 THEN 'RESOLVED'::"TicketStatus"
+       ELSE 'CLOSED'::"TicketStatus" END,
+  (ARRAY['LOW','MEDIUM','HIGH'])[1 + (g % 3)]::"Priority",
+  CASE WHEN g % 5 = 0 THEN NULL
+       ELSE (ARRAY['LOW','MEDIUM','HIGH'])[1 + ((g + 1) % 3)]::"Priority" END,
+  (SELECT id FROM accounts WHERE username = CASE WHEN g % 2 = 0 THEN 'user1' ELSE 'user2' END),
+  CASE WHEN g % 5 = 0 THEN NULL
+       ELSE (SELECT id FROM accounts WHERE username = CASE WHEN g % 2 = 0 THEN 'staff1' ELSE 'staff2' END) END,
+  NOW() - (g || ' minutes')::interval,
+  NOW()
+FROM generate_series(1, 2000) AS g;
+'@ | docker compose exec -T db-test psql -U test_user -d ticket_test -v ON_ERROR_STOP=1
+
+   # CHOT KIEM TRA da nap du 2.000 ticket va co du 5 trang thai:
+   docker compose exec db-test psql -U test_user -d ticket_test -c "SELECT status, COUNT(*) FROM tickets GROUP BY status ORDER BY status;"
+   docker compose exec db-test psql -U test_user -d ticket_test -c "SELECT COUNT(*) AS total_tickets FROM tickets;"
+
+   Ky vong: total_tickets > 2000 (va moi status deu > 400). Neu chi co 5 dong hoac
+   thieu status -> kiem tra lai ten enum TicketCategory va tai khoan user1/user2/staff1/staff2.
+
+5.2. Chay docs/benchmark/benchmark.mjs va ghi bang Min/Avg/P95/Max:
+   New-Item -ItemType Directory -Force -Path docs\benchmark | Out-Null
+   docker run --rm --env-file .env `
+     -e BASE_URL="http://host.docker.internal:3001/api" `
+     -v "${PWD}/docs/benchmark:/scripts:ro" `
+     node:22-slim node /scripts/benchmark.mjs | Tee-Object -FilePath docs/benchmark/result.md
+
+5.3. Luu thong so tai nguyen container:
+   docker stats --no-stream | Tee-Object -FilePath docs/benchmark/docker-stats.txt
+
+
+--------------------------------------------------------------------------------
+BUOC 6: DON DEP RIENG db-test & XUAT HIEN VAT BAO CAO
+--------------------------------------------------------------------------------
+6.1. Nhan Ctrl+C o Cua so PowerShell 1 de dung api-test (cong 3001), roi dung RIENG db-test:
+   (KHONG dung "docker compose --profile test down" o day vi lenh do se tat luon
+    db va api chinh o cong 3000, lam Buoc 6.2 bi loi ket noi!)
+   docker compose --profile test stop db-test
+   docker compose --profile test rm -f db-test
+
+6.2. Xuat OpenAPI JSON, trang thai container va log khoi dong tu stack chinh (cong 3000):
+   Invoke-WebRequest -Uri "http://localhost:3000/api/docs-json" -OutFile "docs/openapi.json"
+   docker compose ps | Tee-Object -FilePath docs/docker-ps.txt
+   docker compose logs api | Tee-Object -FilePath docs/api-startup.log
+
+6.3. (Tuy chon - chi chay khi da xuat xong toan bo file o 6.2 va muon tat het he thong):
+   # Giu nguyen du lieu db chinh:
+   docker compose --profile test down
+   # Chi dung "-v" khi thuc su muon XOA TRANG toan bo volume DB:
+   # docker compose --profile test down -v
+
+================================================================================
+HET RUNBOOK
+================================================================================

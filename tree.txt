@@ -1,0 +1,108 @@
+﻿|-- backend
+|   |-- prisma
+|   |   |-- migrations
+|   |   |   |-- 20261220040257_init_schema
+|   |   |   |   +-- migration.sql
+|   |   |   |-- 20261220040325_add_checks_and_effective_priority_idx
+|   |   |   |   +-- migration.sql
+|   |   |   |-- 20261220101418_update_ticket_category
+|   |   |   |   +-- migration.sql
+|   |   |   +-- migration_lock.toml
+|   |   |-- schema.prisma
+|   |   +-- seed.ts
+|   |-- src
+|   |   |-- accounts
+|   |   |   |-- dto
+|   |   |   |   |-- admin-update-account.dto.ts
+|   |   |   |   |-- change-password.dto.ts
+|   |   |   |   |-- create-account.dto.ts
+|   |   |   |   +-- update-profile.dto.ts
+|   |   |   |-- account.select.ts
+|   |   |   |-- accounts.controller.ts
+|   |   |   |-- accounts.module.ts
+|   |   |   +-- accounts.service.ts
+|   |   |-- auth
+|   |   |   |-- auth.controller.ts
+|   |   |   |-- auth.module.ts
+|   |   |   |-- auth.service.ts
+|   |   |   |-- auth-user.interface.ts
+|   |   |   |-- current-user.decorator.ts
+|   |   |   |-- jwt.strategy.ts
+|   |   |   |-- jwt-auth.guard.ts
+|   |   |   |-- login.dto.ts
+|   |   |   |-- roles.decorator.ts
+|   |   |   +-- roles.guard.ts
+|   |   |-- comments
+|   |   |   |-- dto
+|   |   |   |   +-- create-comment.dto.ts
+|   |   |   |-- comments.controller.ts
+|   |   |   |-- comments.module.ts
+|   |   |   +-- comments.service.ts
+|   |   |-- common
+|   |   |   |-- decorators
+|   |   |   |   +-- trim-string.decorator.ts
+|   |   |   +-- filters
+|   |   |       +-- problem-details.filter.ts
+|   |   |-- prisma
+|   |   |   |-- prisma.module.ts
+|   |   |   +-- prisma.service.ts
+|   |   |-- state-machine
+|   |   |   |-- state-machine.module.ts
+|   |   |   +-- ticket-state-machine.ts
+|   |   |-- statistics
+|   |   |   |-- statistics.controller.ts
+|   |   |   |-- statistics.module.ts
+|   |   |   +-- statistics.service.ts
+|   |   |-- tickets
+|   |   |   |-- dto
+|   |   |   |   |-- assign-ticket.dto.ts
+|   |   |   |   |-- create-ticket.dto.ts
+|   |   |   |   +-- query-tickets.dto.ts
+|   |   |   |-- tickets.controller.ts
+|   |   |   |-- tickets.module.ts
+|   |   |   +-- tickets.service.ts
+|   |   |-- app.module.ts
+|   |   +-- main.ts
+|   |-- test
+|   |   |-- concurrency
+|   |   |   +-- run-concurrency.mjs
+|   |   |-- integration
+|   |   +-- unit
+|   |       |-- auth-guards.spec.ts
+|   |       |-- dto-validation.spec.ts
+|   |       |-- statistics.spec.ts
+|   |       +-- ticket-state-machine.spec.ts
+|   |-- .dockerignore
+|   |-- Dockerfile
+|   |-- nest-cli.json
+|   |-- package.json
+|   |-- package-lock.json
+|   |-- tsconfig.build.json
+|   |-- tsconfig.json
+|   +-- tsconfig.seed.json
+|-- docs
+|   |-- benchmark
+|   |   |-- benchmark.mjs
+|   |   |-- docker-stats.txt
+|   |   +-- result.md
+|   |-- postman
+|   |   |-- generate-collection.mjs
+|   |   |-- local-test.postman_environment.json
+|   |   |-- newman-output.txt
+|   |   |-- newman-report.html
+|   |   |-- newman-report.json
+|   |   +-- support-request-api.postman_collection.json
+|   |-- api-startup.log
+|   |-- concurrency-result.txt
+|   |-- db-constraints-result.txt
+|   |-- docker-ps.txt
+|   |-- openapi.json
+|   +-- unit-test-coverage.txt
+|-- prisma
+|-- .env
+|-- .env.example
+|-- .gitignore
+|-- cmd.txt
+|-- docker-compose.yml
+|-- guide.txt
++-- tree.txt

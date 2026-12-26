@@ -1,0 +1,2289 @@
+{
+  "info": {
+    "name": "HK261 Support Request System API (6 Test Groups)",
+    "description": "Integration, RBAC, OWASP Authorization/IDOR, FSM & RFC 9457 tests for support_request_system.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01. Auth & Revocation",
+      "item": [
+        {
+          "name": "AUTH-01 Login admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"runSuffix\", String(Date.now()));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "const res = pm.response.json();",
+                  "pm.expect(res).to.have.property(\"accessToken\");",
+                  "pm.environment.set(\"adminToken\", res.accessToken);",
+                  "pm.environment.set(\"adminId\", String(res.user.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AUTH-02 Login user1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user1\",\n  \"password\": \"User@12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "const res = pm.response.json();",
+                  "pm.expect(res).to.have.property(\"accessToken\");",
+                  "pm.environment.set(\"user1Token\", res.accessToken);",
+                  "pm.environment.set(\"user1Id\", String(res.user.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AUTH-03 Login user2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user2\",\n  \"password\": \"User@12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "const res = pm.response.json();",
+                  "pm.expect(res).to.have.property(\"accessToken\");",
+                  "pm.environment.set(\"user2Token\", res.accessToken);",
+                  "pm.environment.set(\"user2Id\", String(res.user.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AUTH-04 Login staff1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"staff1\",\n  \"password\": \"Staff@12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "const res = pm.response.json();",
+                  "pm.expect(res).to.have.property(\"accessToken\");",
+                  "pm.environment.set(\"staff1Token\", res.accessToken);",
+                  "pm.environment.set(\"staff1Id\", String(res.user.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AUTH-05 Login staff2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"staff2\",\n  \"password\": \"Staff@12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "const res = pm.response.json();",
+                  "pm.expect(res).to.have.property(\"accessToken\");",
+                  "pm.environment.set(\"staff2Token\", res.accessToken);",
+                  "pm.environment.set(\"staff2Id\", String(res.user.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AUTH-06 Wrong password returns unified 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"WrongPassword!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => { pm.response.to.have.status(401); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(401);",
+                  "});",
+                  "pm.expect(pm.response.json().detail).to.eql(\"Invalid credentials\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AUTH-07 Unknown user returns unified 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"nonexistent_user_xyz\",\n  \"password\": \"WrongPassword!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => { pm.response.to.have.status(401); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(401);",
+                  "});",
+                  "pm.expect(pm.response.json().detail).to.eql(\"Invalid credentials\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AUTH-08 Missing token returns 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => { pm.response.to.have.status(401); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02. Accounts & SEC-04",
+      "item": [
+        {
+          "name": "ACC-00 Static route GET /accounts/me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.expect(pm.response.json().id).to.eql(Number(pm.environment.get(\"user1Id\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ACC-01 Duplicate username returns 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user1\",\n  \"password\": \"Password@123\",\n  \"fullName\": \"Duplicate User\",\n  \"role\": \"USER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409\", () => { pm.response.to.have.status(409); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ACC-02 Block mass-assignment role on PATCH /accounts/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{user1Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{user1Id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"ADMIN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => { pm.response.to.have.status(400); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ACC-03 USER denied GET /accounts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => { pm.response.to.have.status(403); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ACC-04 Block deactivate ADMIN account",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{adminId}}/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{adminId}}",
+                "deactivate"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => { pm.response.to.have.status(403); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ACC-05 Create temp_u1 (USER)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"temp_u1_{{runSuffix}}\",\n  \"password\": \"Password@123\",\n  \"fullName\": \"Temp User With Ticket\",\n  \"role\": \"USER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => { pm.response.to.have.status(201); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.environment.set(\"tempUser1Id\", String(pm.response.json().id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ACC-06 Login temp_u1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"temp_u1_{{runSuffix}}\",\n  \"password\": \"Password@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.environment.set(\"tempUser1Token\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ACC-07 temp_u1 creates open ticket",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tempUser1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Open ticket blocking deactivation\",\n  \"description\": \"Must block account deactivation with 409.\",\n  \"category\": \"IT\",\n  \"suggestedPriority\": \"LOW\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => { pm.response.to.have.status(201); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ACC-08 Block deactivate account with unclosed ticket",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{tempUser1Id}}/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{tempUser1Id}}",
+                "deactivate"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409\", () => { pm.response.to.have.status(409); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ACC-09 Create temp_u2 (no tickets)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"temp_u2_{{runSuffix}}\",\n  \"password\": \"Password@123\",\n  \"fullName\": \"Temp User Revocation\",\n  \"role\": \"USER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => { pm.response.to.have.status(201); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.environment.set(\"tempUser2Id\", String(pm.response.json().id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ACC-10 Login temp_u2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"temp_u2_{{runSuffix}}\",\n  \"password\": \"Password@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.environment.set(\"tempUser2Token\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ACC-11 Deactivate temp_u2 succeeds",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{tempUser2Id}}/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{tempUser2Id}}",
+                "deactivate"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.expect(pm.response.json().isActive).to.eql(false);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ACC-12 SEC-04 Revoked JWT rejected with 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tempUser2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => { pm.response.to.have.status(401); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ACC-13 Deactivated user login returns unified 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"temp_u2_{{runSuffix}}\",\n  \"password\": \"Password@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => { pm.response.to.have.status(401); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(401);",
+                  "});",
+                  "pm.expect(pm.response.json().detail).to.eql(\"Invalid credentials\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03. Tickets & IDOR",
+      "item": [
+        {
+          "name": "TKT-01 Reject mass-assignment status on create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Attempt closed creation\",\n  \"description\": \"Should be rejected by ValidationPipe.\",\n  \"category\": \"IT\",\n  \"suggestedPriority\": \"LOW\",\n  \"status\": \"CLOSED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => { pm.response.to.have.status(400); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TKT-02 USER creates valid ticket (NEW)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman FSM ticket {{runSuffix}}\",\n  \"description\": \"Ticket created for integration verification.\",\n  \"category\": \"IT\",\n  \"suggestedPriority\": \"MEDIUM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => { pm.response.to.have.status(201); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "const t = pm.response.json();",
+                  "pm.expect(t.status).to.eql(\"NEW\");",
+                  "pm.expect(t.assigneeId).to.eql(null);",
+                  "pm.expect(t.officialPriority).to.eql(null);",
+                  "pm.expect(t.effectivePriority).to.eql(\"MEDIUM\");",
+                  "pm.environment.set(\"ticketId\", String(t.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TKT-03 Filter by status, category, effectivePriority",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?page=1&pageSize=10&status=NEW&category=IT&effectivePriority=MEDIUM",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                },
+                {
+                  "key": "status",
+                  "value": "NEW"
+                },
+                {
+                  "key": "category",
+                  "value": "IT"
+                },
+                {
+                  "key": "effectivePriority",
+                  "value": "MEDIUM"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "const body = pm.response.json();",
+                  "pm.expect(body).to.have.all.keys(\"data\", \"meta\");",
+                  "pm.expect(body.data.length).to.be.above(0);",
+                  "body.data.forEach((t) => {",
+                  "  pm.expect(t.status).to.eql(\"NEW\");",
+                  "  pm.expect(t.category).to.eql(\"IT\");",
+                  "  pm.expect(t.effectivePriority).to.eql(\"MEDIUM\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TKT-04 Reject invalid status filter",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?status=ABC",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "ABC"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => { pm.response.to.have.status(400); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TKT-05 IDOR user2 denied GET /tickets/:id of user1",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => { pm.response.to.have.status(403); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TKT-06 Non-ADMIN assigneeId query param ignored",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?page=1&pageSize=20&assigneeId={{staff2Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20"
+                },
+                {
+                  "key": "assigneeId",
+                  "value": "{{staff2Id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "const items = pm.response.json().data;",
+                  "const u1 = Number(pm.environment.get(\"user1Id\"));",
+                  "const s2 = Number(pm.environment.get(\"staff2Id\"));",
+                  "pm.expect(items.every((t) => t.creatorId === u1)).to.be.true;",
+                  "pm.expect(items.some((t) => t.assigneeId !== s2)).to.be.true;"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04. FSM Transitions",
+      "item": [
+        {
+          "name": "FSM-01 Reject skip NEW -> RESOLVED (409)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}",
+                "resolve"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409\", () => { pm.response.to.have.status(409); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FSM-02 ADMIN assign NEW -> ASSIGNED",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}",
+                "assign"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assigneeId\": {{staff1Id}},\n  \"officialPriority\": \"HIGH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "const t = pm.response.json();",
+                  "pm.expect(t.status).to.eql(\"ASSIGNED\");",
+                  "pm.expect(t.officialPriority).to.eql(\"HIGH\");",
+                  "pm.expect(t.effectivePriority).to.eql(\"HIGH\");",
+                  "pm.expect(t.statusHistories.length).to.eql(1);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FSM-03 Unassigned staff2 forbidden from accept (403)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}",
+                "accept"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => { pm.response.to.have.status(403); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FSM-04 staff1 accept ASSIGNED -> IN_PROGRESS",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}",
+                "accept"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "const t = pm.response.json();",
+                  "pm.expect(t.status).to.eql(\"IN_PROGRESS\");",
+                  "pm.expect(t.statusHistories.length).to.eql(2);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FSM-05 staff1 resolve IN_PROGRESS -> RESOLVED",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}",
+                "resolve"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "const t = pm.response.json();",
+                  "pm.expect(t.status).to.eql(\"RESOLVED\");",
+                  "pm.expect(t.statusHistories.length).to.eql(3);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FSM-06 ADMIN forbidden from closing ticket (403)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}",
+                "close"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => { pm.response.to.have.status(403); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FSM-07 user1 close RESOLVED -> CLOSED",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}",
+                "close"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "const t = pm.response.json();",
+                  "pm.expect(t.status).to.eql(\"CLOSED\");",
+                  "pm.expect(t.statusHistories.length).to.eql(4);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FSM-08 Reject reopen CLOSED -> ASSIGNED (409)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}",
+                "assign"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assigneeId\": {{staff1Id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409\", () => { pm.response.to.have.status(409); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05. Comments",
+      "item": [
+        {
+          "name": "CMT-01 Create ticket for comments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman comment ticket {{runSuffix}}\",\n  \"description\": \"Testing static comment permissions.\",\n  \"category\": \"ADMINISTRATIVE\",\n  \"suggestedPriority\": \"LOW\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => { pm.response.to.have.status(201); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.environment.set(\"commentTicketId\", String(pm.response.json().id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CMT-02 Assign comment ticket to staff1",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{commentTicketId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{commentTicketId}}",
+                "assign"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assigneeId\": {{staff1Id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CMT-03 user1 posts comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{commentTicketId}}/comments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{commentTicketId}}",
+                "comments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Creator comment on open ticket.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => { pm.response.to.have.status(201); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CMT-04 staff1 posts comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{commentTicketId}}/comments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{commentTicketId}}",
+                "comments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Assignee reply on open ticket.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => { pm.response.to.have.status(201); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CMT-05 ADMIN forbidden from posting comment (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{commentTicketId}}/comments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{commentTicketId}}",
+                "comments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Admin should be blocked.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => { pm.response.to.have.status(403); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CMT-06 Unrelated user2 forbidden from posting comment (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{commentTicketId}}/comments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{commentTicketId}}",
+                "comments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Unrelated user should be blocked.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => { pm.response.to.have.status(403); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CMT-07 Reject whitespace-only comment (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{commentTicketId}}/comments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{commentTicketId}}",
+                "comments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"   \\t  \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => { pm.response.to.have.status(400); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CMT-08 GET comments returns 2 entries",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{commentTicketId}}/comments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{commentTicketId}}",
+                "comments"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.expect(pm.response.json().length).to.eql(2);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CMT-09 Reject comment on CLOSED ticket (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}/comments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}",
+                "comments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Cannot comment after closed.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409\", () => { pm.response.to.have.status(409); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06. Statistics",
+      "item": [
+        {
+          "name": "STA-01 ADMIN gets complete statistics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/statistics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "statistics"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => { pm.response.to.have.status(200); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "const s = pm.response.json();",
+                  "pm.expect(s.byStatus).to.have.all.keys(\"NEW\", \"ASSIGNED\", \"IN_PROGRESS\", \"RESOLVED\", \"CLOSED\");",
+                  "pm.expect(s.byEffectivePriority).to.have.all.keys(\"LOW\", \"MEDIUM\", \"HIGH\");",
+                  "const sumStatus = Object.values(s.byStatus).reduce((a, b) => a + b, 0);",
+                  "const sumPrio = Object.values(s.byEffectivePriority).reduce((a, b) => a + b, 0);",
+                  "pm.expect(sumStatus).to.eql(s.total);",
+                  "pm.expect(sumPrio).to.eql(s.total);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "STA-02 USER forbidden from statistics (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/statistics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "statistics"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => { pm.response.to.have.status(403); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "STA-03 STAFF forbidden from statistics (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/statistics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "statistics"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => { pm.response.to.have.status(403); });",
+                  "pm.test(\"No passwordHash leaked\", () => { pm.expect(pm.response.text()).to.not.include(\"passwordHash\"); });",
+                  "pm.test(\"Response time < 3000ms\", () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  "pm.test(\"RFC 9457 Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err).to.include.all.keys(\"type\", \"title\", \"status\", \"detail\", \"instance\");",
+                  "  pm.expect(err.status).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

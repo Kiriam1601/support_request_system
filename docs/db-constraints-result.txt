@@ -1,0 +1,19 @@
+﻿=== DB-01: Sai enum TicketStatus ===
+=== DB-02: Vi pham chk_tickets_status_assignment (NEW nhung co assignee_id/official_priority) ===
+ERROR:  invalid input value for enum "TicketStatus": "INVALID"
+LINE 2: VALUES ('Bad enum', 'Desc', 'IT', 'INVALID', 'LOW', (SELECT ...
+                                          ^
+ERROR:  new row for relation "tickets" violates check constraint "chk_tickets_status_assignment"
+DETAIL:  Failing row contains (12, Bad new, Desc, IT, NEW, LOW, LOW, 2, 4, 2026-12-20 12:26:59.831, 2026-12-20 12:26:59.831).
+=== DB-03: Vi pham chk_status_histories_valid_transition (nhay NEW -> CLOSED) ===
+ERROR:  new row for relation "status_histories" violates check constraint "chk_status_histories_valid_transition"
+DETAIL:  Failing row contains (25, 1, NEW, CLOSED, 1, 2026-12-20 12:26:59.832).
+=== DB-04: Vi pham UNIQUE (ticket_id, from_status, to_status) ===
+ERROR:  duplicate key value violates unique constraint "status_histories_ticket_id_from_status_to_status_key"
+=== DB-05: Vi pham chk_tickets_title_length (tieu de toan khoang trang) ===
+DETAIL:  Key (ticket_id, from_status, to_status)=(2, NEW, ASSIGNED) already exists.
+ERROR:  new row for relation "tickets" violates check constraint "chk_tickets_title_length"
+DETAIL:  Failing row contains (13,    , Desc, IT, NEW, LOW, null, 2, null, 2026-12-20 12:26:59.834, 2026-12-20 12:26:59.834).
+=== DB-06: Vi pham ON DELETE RESTRICT (xoa tai khoan da co ticket) ===
+ERROR:  update or delete on table "accounts" violates foreign key constraint "tickets_creator_id_fkey" on table "tickets"
+DETAIL:  Key (id)=(2) is still referenced from table "tickets".

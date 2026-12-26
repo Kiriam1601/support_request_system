@@ -1,0 +1,47 @@
+﻿PASS test/unit/ticket-state-machine.spec.ts
+  TicketStateMachine / checkTransition
+    ✓ covers all 180 (action x status x role x relation) combinations (14 ms)
+    ✓ returns FORBIDDEN when assigneeId is null on ACCEPT/RESOLVE
+    ✓ rejects skipping step, going backward, repeating, and reopening CLOSED
+    ✓ delegates properly via TicketStateMachine injectable wrapper (1 ms)
+System.Management.Automation.RemoteException
+PASS test/unit/statistics.spec.ts
+  StatisticsService / normalizeStatistics
+    ✓ fills missing statuses and priorities with 0 when DB is empty (4 ms)
+    ✓ aggregates partial counts accurately (1 ms)
+    ✓ calls $queryRaw and returns normalized statistics (2 ms)
+System.Management.Automation.RemoteException
+PASS test/unit/auth-guards.spec.ts
+  RolesGuard
+    ✓ allows access when no @Roles metadata is attached or empty (3 ms)
+    ✓ allows matching role and denies non-matching role or missing user (2 ms)
+  JwtStrategy.validate
+    ✓ returns account when active (3 ms)
+    ✓ throws UnauthorizedException when payload sub is not a number (10 ms)
+    ✓ throws UnauthorizedException when inactive or deleted (2 ms)
+System.Management.Automation.RemoteException
+PASS test/unit/dto-validation.spec.ts
+  DTO Validation
+    ✓ accepts exact max length boundaries (200/5000) and rejects +1 (8 ms)
+    ✓ trims whitespace and rejects whitespace-only strings (2 ms)
+    ✓ validates QueryTicketsDto enums, paging bounds, and forbids skip/take (1 ms)
+    ✓ enforces account DTO boundaries and prevents mass-assignment (1 ms)
+    ✓ trims username but preserves whitespace in password on LoginDto
+System.Management.Automation.RemoteException
+--------------------------|---------|----------|---------|---------|-------------------
+File                      | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+--------------------------|---------|----------|---------|---------|-------------------
+All files                 |     100 |      100 |     100 |     100 |                   
+ auth                     |     100 |      100 |     100 |     100 |                   
+  jwt.strategy.ts         |     100 |      100 |     100 |     100 |                   
+  roles.guard.ts          |     100 |      100 |     100 |     100 |                   
+ state-machine            |     100 |      100 |     100 |     100 |                   
+  ticket-state-machine.ts |     100 |      100 |     100 |     100 |                   
+ statistics               |     100 |      100 |     100 |     100 |                   
+  statistics.service.ts   |     100 |      100 |     100 |     100 |                   
+--------------------------|---------|----------|---------|---------|-------------------
+Test Suites: 4 passed, 4 total
+Tests:       17 passed, 17 total
+Snapshots:   0 total
+Time:        3.773 s
+Ran all test suites.
